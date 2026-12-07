@@ -1,96 +1,65 @@
-# FRK-FED Docker Implementation
+# FRK-FED — Containerized Microservices
 
-**FRK-FED-Docker-Implementation** is a modular, Docker-based deployment for the FRK-FED microservices ecosystem. This repository provides ready-to-use Docker Compose configurations and service definitions to orchestrate authentication, frontend, backend, and API gateway components. Designed for scalability and developer productivity, it enables rapid setup and easy management of distributed services in a containerized environment.
-
-## Table of Contents
-
-- [Introduction](#introduction)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Requirements](#requirements)
-- [Getting Started](#getting-started)
-- [Usage](#usage)
-- [Services](#services)
-- [Customization](#customization)
-- [License](#license)
-
-## Introduction
-
-This project aims to simplify the deployment and development of the FRK-FED microservices stack using Docker and Docker Compose. By containerizing each service, developers can build, test, and scale components independently while maintaining a unified development workflow.
-
-## Features
-
-- Modular microservices deployment
-- Docker Compose orchestration
-- Isolated environments for each service
-- Easy scalability and management
-- Rapid local development and testing
+A deployment portfolio project demonstrating how separate PHP business services, authentication and a web frontend can be assembled with Docker Compose. A separate Kong gateway configuration is included.
 
 ## Architecture
 
-The system consists of several microservices, each running in its own container:
+```mermaid
+flowchart LR
+  U[Developer browser] --> F[Laravel frontend :8080]
+  U --> A[Authentication :8004]
+  U --> R[FRK :8003]
+  U --> E[FED :8002]
+  F --> M[(MySQL)]
+  A --> M
+  R --> M
+  E --> M
+  K[Kong separate stack] --> P[(PostgreSQL)]
+```
 
-- **Frontend**: User interface, typically a web application
-- **Backend**: Core business logic and API
-- **Authentication**: Handles user authentication and authorization
-- **API Gateway**: Routes requests to appropriate services
+The diagram shows configured host access and database dependencies, not verified application request routing. The gateway is defined in a separate Compose file; integration with the main network and upstream routes is not established by the root Compose file.
 
-All services communicate over a Docker network, ensuring seamless integration and scalability.
+## Repository map
 
-## Requirements
+| Path | Responsibility |
+| --- | --- |
+| [docker-compose.yml](docker-compose.yml) | Main application and MySQL services |
+| FED_Service, FRK_Service | Service build definitions |
+| FRK-FED-Authentication-Service | Authentication build definition |
+| FrontEnd-FRK | Frontend build definition |
+| [Kong_API_Gateway](Kong_API_Gateway) | Gateway and separate database configuration |
 
-- Docker (v20+ recommended)
-- Docker Compose (v2+ recommended)
-- (Optional) Node.js, if you want to run backend/frontend locally
+## Local setup (development only)
 
-## Getting Started
+Prerequisites: Git, Docker Engine/Desktop with Compose v2, access to the upstream source repositories referenced by the Dockerfiles, and available host ports.
 
-1. **Clone the repository:**
-    ```
-    git clone https://github.com/kangphp/FRK-FED-Docker-Implementation.git
-    cd FRK-FED-Docker-Implementation
-    ```
+1. Clone this repository and enter its directory.
+2. Review all Dockerfiles and Compose configuration. Replace example credentials locally with unique development values; do not commit them. Check upstream repository access before building.
+3. Run `docker compose config --quiet` to validate configuration.
+4. Run `docker compose up --build -d` in an isolated local environment after completing configuration review.
+5. Run `docker compose ps` and inspect service logs with `docker compose logs --tail=100`. Do not share logs containing confidential information.
+6. Verify database initialization and any application-specific migrations using the upstream service documentation.
+7. Stop with `docker compose down`. Do not delete volumes unless their data is disposable.
 
-2. **Build and start all services:**
-    ```
-    docker-compose up --build
-    ```
+| Root stack | Host port |
+| --- | --- |
+| MySQL | 3306 |
+| FED | 8002 |
+| FRK | 8003 |
+| Authentication | 8004 |
+| Frontend | 8080 |
 
-3. **Access the application:**
-    - Frontend: [http://localhost:3000](http://localhost:3000)
-    - Backend/API: [http://localhost:8000](http://localhost:8000)
-    - Authentication: [http://localhost:8080](http://localhost:8080)
-    - API Gateway: [http://localhost:9000](http://localhost:9000)
+The gateway stack requires separate configuration review before startup. See its [existing documentation](Kong_API_Gateway/README.md).
 
-> **Note:** Ports may vary based on your `docker-compose.yml` configuration.
+## Portfolio demonstration
 
-## Usage
+Show the Compose service topology, build process, container status, and an isolated test request. Explain how independent service builds and persistent storage support development workflows. Only claim end-to-end routing after testing it.
 
-- To stop all services:
-    ```
-    docker-compose down
-    ```
-- To rebuild a specific service:
-    ```
-    docker-compose build <service_name>
-    docker-compose up <service_name>
-    ```
+## Limitations and review checklist
 
-## Services
+- Development configuration only; do not expose the stack directly to the internet.
+- Review secret handling, published ports, dependency versions and upstream access before use.
+- Pin upstream revisions and image versions for reproducibility.
+- Verify migrations, service readiness and gateway routing separately.
 
-- Each service has its own directory with a `Dockerfile` and configuration files.
-- Environment variables and service-specific settings can be adjusted in `docker-compose.yml`.
-
-## Customization
-
-- Add or remove services by editing the `docker-compose.yml`.
-- Update environment variables for database connections, ports, and API keys as needed.
-- For development, you can mount local source code into containers using Docker volumes.
-
-## License
-
-MIT
-
----
-
-*Feel free to contribute or open issues for improvements!*
+Documentation is based on static inspection of the root Compose file, gateway Compose file and FED Dockerfile. No build or runtime validation was performed.
