@@ -1,0 +1,3 @@
+.env
+Kong_API_Gateway/.env
+Kong_API_Gateway/POSTGRES_PASSWORD
